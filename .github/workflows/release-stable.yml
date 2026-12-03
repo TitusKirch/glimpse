@@ -5,7 +5,7 @@
 # changelog and the release page, and this builds what people actually download.
 #
 # WHY THIS FILE EXISTS AS A FILE. It used to be two jobs inside
-# `release-please.yml`. Moving that stub onto the central body in
+# `release.yml`. Moving that stub onto the central body in
 # `kirchDev/workflows` (d1da865) dropped them, and v0.13.0 shipped with an empty
 # assets list and no `latest.json` — which also breaks the live updater, since
 # `releases/latest/download/latest.json` resolves to the newest stable release.
@@ -13,7 +13,7 @@
 # and gains the dispatch entry point that repairs a release like that one.
 #
 # TWO ENTRY POINTS:
-#   • workflow_call  — `release-please.yml` calls it when a release was cut.
+#   • workflow_call  — `release.yml` calls it when a release was cut.
 #     Source is the ref that triggered the run: the release commit on main.
 #   • workflow_dispatch — rebuild a tag that already shipped. Source is the tag
 #     itself, so the binaries match what the release page says they are.
