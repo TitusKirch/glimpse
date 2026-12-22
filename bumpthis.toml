@@ -1,0 +1,73 @@
+# release-beta.yml and release-experiment.yml read the two `before-one` keys to work
+# out the next version, so keep each on its own line.
+tag-template = "v{version}"
+breaking-as-minor-before-one = true
+feature-as-patch-before-one = false
+integration-branches = ["dev"]
+changelog-commit-links = true
+changelog-issue-references = true
+changelog-pull-request-references = true
+
+changelog-sections = [
+  { type = "breaking", section = "⚠ BREAKING CHANGES" },
+  { type = "feat", section = "Features" },
+  { type = "fix", section = "Bug Fixes" },
+  { type = "perf", section = "Performance" },
+  { type = "revert", section = "Reverts" },
+  { type = "docs", section = "Documentation", hidden = true },
+  { type = "refactor", section = "Refactor", hidden = true },
+  { type = "test", section = "Tests", hidden = true },
+  { type = "build", section = "Build", hidden = true },
+  { type = "ci", section = "CI", hidden = true },
+  { type = "chore", section = "Chores", hidden = true }
+]
+
+[type-bumps]
+feat = "minor"
+fix = "patch"
+perf = "patch"
+revert = "patch"
+
+[changelog-files]
+"." = "CHANGELOG.md"
+
+[[version-files]]
+path = "package.json"
+updater = "json"
+key = "$.version"
+
+[[version-files]]
+path = "src-tauri/tauri.conf.json"
+updater = "json"
+key = "$.version"
+
+[[version-files]]
+path = "src-tauri/Cargo.toml"
+updater = "toml"
+key = "$.package.version"
+
+[[version-files]]
+path = "src-tauri/crates/glimpse-core/Cargo.toml"
+updater = "toml"
+key = "$.package.version"
+
+[[version-files]]
+path = "src-tauri/crates/glimpse-cli/Cargo.toml"
+updater = "toml"
+key = "$.package.version"
+
+# bumpthis leaves the lockfile alone when a manifest is listed by hand like above.
+[[version-files]]
+path = "src-tauri/Cargo.lock"
+updater = "toml"
+key = "$.package[?@.name == 'glimpse'].version"
+
+[[version-files]]
+path = "src-tauri/Cargo.lock"
+updater = "toml"
+key = "$.package[?@.name == 'glimpse-core'].version"
+
+[[version-files]]
+path = "src-tauri/Cargo.lock"
+updater = "toml"
+key = "$.package[?@.name == 'glimpse-cli'].version"

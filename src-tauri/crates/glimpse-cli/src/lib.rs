@@ -137,7 +137,7 @@ pub const ALIASES: &[&str] = &["changelist", "sparse-checkout", "file-history"];
 
 /// What `--version` reports: the version the build ships as, when the release
 /// chain stamps one into `GLIMPSE_VERSION`, else the crate's own. A beta is
-/// built from `dev`, whose crate versions lag behind release-please's bumps on
+/// built from `dev`, whose crate versions lag behind bumpthis's bumps on
 /// `main`, so the manifest alone would name a release that is long gone.
 const VERSION: &str = match option_env!("GLIMPSE_VERSION") {
     Some(v) if !v.is_empty() => v,

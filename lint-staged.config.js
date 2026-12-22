@@ -9,10 +9,10 @@ import path from 'node:path';
 //
 // Read from `.oxfmtrc.json` rather than restated, because a hand-copied list is
 // how the two drift — which is exactly what happened: the config ignored
-// `src-tauri/tauri.conf.json`, `CHANGELOG.md` and `.release-please-manifest.json`
+// `src-tauri/tauri.conf.json`, `CHANGELOG.md` and the release manifest
 // while this file filtered only `pnpm-lock.yaml` and `README.md`, so any commit
 // touching one of those three was blocked. It went unnoticed because
-// release-please writes them in CI, where no hook runs.
+// the release writes them in CI, where no hook runs.
 const ignorePatterns =
   JSON.parse(readFileSync(new URL('.oxfmtrc.json', import.meta.url), 'utf8'))
     .ignorePatterns ?? [];
