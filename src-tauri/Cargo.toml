@@ -18,8 +18,8 @@ members = ["crates/glimpse-cli", "crates/glimpse-core"]
 # before the split: everything.
 default-members = [".", "crates/glimpse-cli", "crates/glimpse-core"]
 
-# NO `version` HERE, deliberately. bumpthis owns every version in this
-# repo and reaches each one by its key (`bumpthis.toml`), so the
+# NO `version` HERE, deliberately. release-please owns every version in this
+# repo and reaches each one by jsonpath (`release-please-config.json`), so the
 # three crates carry a literal `version` in their own `[package]` tables — the
 # `$.package.version` shape the config already proves — rather than inheriting
 # one from a key the release bot would have to learn about. Everything else is
