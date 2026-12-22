@@ -1,11 +1,11 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 
 # Stable channel. The installers and the updater manifest for a release
-# release-please has already published — release-please cuts the tag, the
+# bumpthis has already published — bumpthis cuts the tag, the
 # changelog and the release page, and this builds what people actually download.
 #
 # WHY THIS FILE EXISTS AS A FILE. It used to be two jobs inside
-# `release-please.yml`. Moving that stub onto the central body in
+# `release.yml`. Moving that stub onto the central body in
 # `kirchDev/workflows` (d1da865) dropped them, and v0.13.0 shipped with an empty
 # assets list and no `latest.json` — which also breaks the live updater, since
 # `releases/latest/download/latest.json` resolves to the newest stable release.
@@ -13,7 +13,7 @@
 # and gains the dispatch entry point that repairs a release like that one.
 #
 # TWO ENTRY POINTS:
-#   • workflow_call  — `release-please.yml` calls it when a release was cut.
+#   • workflow_call  — `release.yml` calls it when a release was cut.
 #     Source is the ref that triggered the run: the release commit on main.
 #   • workflow_dispatch — rebuild a tag that already shipped. Source is the tag
 #     itself, so the binaries match what the release page says they are.
@@ -31,8 +31,19 @@ on:
         required: true
         type: string
     secrets:
-      BWS_ACCESS_TOKEN:
-        description: Bitwarden Secrets Manager access token — opens the updater signing key.
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: true
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_CLIENT_SECRET:
+        required: true
+      AZURE_ARTIFACT_SIGNING_ENDPOINT:
+        required: true
+      AZURE_ARTIFACT_SIGNING_ACCOUNT:
         required: true
   workflow_dispatch:
     inputs:
@@ -58,7 +69,7 @@ jobs:
       release-id: ${{ steps.target.outputs.release-id }}
       ref: ${{ steps.target.outputs.ref }}
     steps:
-      # Resolving the tag to a NUMERIC RELEASE ID is what keeps release-please's
+      # Resolving the tag to a NUMERIC RELEASE ID is what keeps bumpthis's
       # changelog on the page: handed a tag instead, tauri-action looks the
       # release up itself and then overwrites its name and body — that is how
       # v0.12.1 through v0.13.0 all shipped with empty notes. See `release-id`
@@ -75,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id 2>/dev/null); then
-            echo "::error::no release found for tag $TAG — release-please publishes it first"
+            echo "::error::no release found for tag $TAG — bumpthis publishes it first"
             exit 1
           fi
           echo "release-id=$id" >> "$GITHUB_OUTPUT"
@@ -106,8 +117,16 @@ jobs:
       ref: ${{ needs.prepare.outputs.ref }}
       job-name: Stable build
       matrix-label: os
+    # All from the `signing` environment, in which the build job runs. GitHub hands a
+    # called workflow an environment secret only if the caller names it.
     secrets:
-      BWS_ACCESS_TOKEN: ${{ secrets.BWS_ACCESS_TOKEN }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      AZURE_ARTIFACT_SIGNING_ENDPOINT: ${{ secrets.AZURE_ARTIFACT_SIGNING_ENDPOINT }}
+      AZURE_ARTIFACT_SIGNING_ACCOUNT: ${{ secrets.AZURE_ARTIFACT_SIGNING_ACCOUNT }}
 
   finalize:
     name: Publish updater manifest

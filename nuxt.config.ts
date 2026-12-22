@@ -24,7 +24,7 @@ export default defineNuxtConfig({
       // Baked in here so the fatal error page (app/error.vue) can report the
       // version without asking the desktop shell over IPC — by the time that
       // page renders, the app never got far enough to ask. Kept in step with
-      // src-tauri/tauri.conf.json by release-please.
+      // src-tauri/tauri.conf.json by bumpthis.
       appVersion: pkg.version
     }
   },

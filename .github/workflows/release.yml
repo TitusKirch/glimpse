@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  # Prepares the release PR, or publishes the one merged at this push. The
+  # Release App key comes from the `release` environment, which admits only main.
+  # A called workflow sees an environment secret only if the caller names it.
+  release:
+    name: Prepare or publish release
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: kirchDev/bumpthis/.github/workflows/reusable-release.yml@3b1af2c628e6a3e866888f04c92463b825495399 # bumpthis-v0.10.0
+    with:
+      cli-tag: bumpthis-v0.10.0
+      environment: release
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  # The central body cuts the tag, the changelog and the release page, and stops
+  # there — publishing the artifact stays in the repo that owns it, which is why
+  # the body exposes these two outputs at all. For a desktop app the artifact is
+  # the installers, so without this job a release ships an empty download list
+  # and no `latest.json`, silently breaking the updater for everyone already on
+  # a stable build. That is exactly what happened to v0.13.0.
+  release-stable:
+    name: Release Stable
+    needs: release
+    if: needs.release.outputs.release-created == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-stable.yml
+    with:
+      tag: ${{ needs.release.outputs.tag-name }}
+    # All from the `signing` environment, in which the build job runs. GitHub hands a
+    # called workflow an environment secret only if the caller names it.
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      AZURE_ARTIFACT_SIGNING_ENDPOINT: ${{ secrets.AZURE_ARTIFACT_SIGNING_ENDPOINT }}
+      AZURE_ARTIFACT_SIGNING_ACCOUNT: ${{ secrets.AZURE_ARTIFACT_SIGNING_ACCOUNT }}

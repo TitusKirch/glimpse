@@ -6,7 +6,7 @@ name: Tauri Build
 #
 # MEASURED, NOT ASSUMED: `release-beta.yml` and `release-experiment.yml` carried
 # the same eight steps in the same order — apt dependencies, Rust, the cargo
-# cache, pnpm install, the updater signing key from Bitwarden, the version stamp,
+# cache, pnpm install, the updater signing key, the version stamp,
 # Windows code signing, and tauri-action. Diffing the two jobs left exactly four
 # differences: the job name, where the matrix comes from, one comment, and the
 # `GLIMPSE_EXPERIMENT` variable. All four are inputs below.
@@ -77,8 +77,19 @@ on:
         type: number
         default: 45
     secrets:
-      BWS_ACCESS_TOKEN:
-        description: Bitwarden Secrets Manager access token — opens the updater signing key.
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: true
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_CLIENT_SECRET:
+        required: true
+      AZURE_ARTIFACT_SIGNING_ENDPOINT:
+        required: true
+      AZURE_ARTIFACT_SIGNING_ACCOUNT:
         required: true
 
 jobs:
@@ -149,6 +160,11 @@ jobs:
     needs: wsl-payload
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
+    # Holds the updater key and the Azure signing credentials. It admits `main`,
+    # `dev`, `feat/*` and `fix/*`, because betas and experiments are signed too.
+    environment:
+      name: signing
+      deployment: false
     permissions:
       # tauri-action uploads the installers onto the release.
       contents: write
@@ -207,17 +223,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # The updater signing key never becomes a GitHub secret — same runtime
-      # pattern as the App PEMs elsewhere in the estate.
-      - name: Fetch updater signing secrets from Bitwarden
-        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
-        with:
-          access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
-          cloud_region: eu
-          secrets: |
-            2fc619e7-4c67-4f40-9a63-b45b017af6d9 > TAURI_SIGNING_PRIVATE_KEY
-            1fb62037-259b-45ec-b0fa-b45b017ab6e7 > TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-
       # tauri-action reads the version from tauri.conf.json rather than a flag,
       # so it has to be written into the file before the build.
       - name: Stamp the version
@@ -236,7 +241,11 @@ jobs:
         if: runner.os == 'Windows'
         uses: ./.github/actions/windows-codesigning
         with:
-          bws-access-token: ${{ secrets.BWS_ACCESS_TOKEN }}
+          endpoint: ${{ secrets.AZURE_ARTIFACT_SIGNING_ENDPOINT }}
+          account: ${{ secrets.AZURE_ARTIFACT_SIGNING_ACCOUNT }}
+          # A variable, not a secret: its value is a product name, and GitHub would
+          # mask that word everywhere in the log.
+          certificate-profile: ${{ vars.AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE }}
 
       # No latest.json here: `finalize` builds it once, so the parallel legs only
       # ever upload distinct files and cannot race each other.
@@ -275,8 +284,12 @@ jobs:
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # What artifact-signing-cli signs in with when the Windows build calls it.
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
           GLIMPSE_EXPERIMENT: ${{ inputs.experiment-slug }}
           # The stamp above reaches tauri.conf.json only; the command line reads
           # its version at compile time, and a beta built from `dev` would

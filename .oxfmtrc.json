@@ -10,7 +10,6 @@
     "CHANGELOG.md",
     "pnpm-lock.yaml",
     "README.md",
-    "src-tauri/tauri.conf.json",
-    ".release-please-manifest.json"
+    "src-tauri/tauri.conf.json"
   ]
 }
