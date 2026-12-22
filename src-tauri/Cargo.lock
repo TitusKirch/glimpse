@@ -1592,7 +1592,7 @@ dependencies = [
 
 [[package]]
 name = "glimpse"
-version = "0.15.1"
+version = "0.16.4"
 dependencies = [
  "glimpse-cli",
  "glimpse-core",
@@ -1617,7 +1617,7 @@ dependencies = [
 
 [[package]]
 name = "glimpse-cli"
-version = "0.15.1"
+version = "0.16.4"
 dependencies = [
  "glimpse-core",
  "serde",
@@ -1626,7 +1626,7 @@ dependencies = [
 
 [[package]]
 name = "glimpse-core"
-version = "0.15.1"
+version = "0.16.4"
 dependencies = [
  "serde",
  "serde_json",

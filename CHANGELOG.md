@@ -1,5 +1,12 @@
 # Changelog
 
+# 0.16.4 (2026-12-22)
+
+## Bug Fixes
+
+- **deps:** move off the yanked pin-project-lite 0.2.18 (#251, [807e981](https://github.com/tituskirch/glimpse/commit/807e981adf3f2fed2c311f37bb310b23d0a41508))
+- **deps:** move serde_json past three advisories and off the yanked serde (#262, [c778151](https://github.com/tituskirch/glimpse/commit/c778151ecac8e9c2f7af4a2f2503de68f436e4f8))
+
 ## [0.16.3](https://github.com/TitusKirch/glimpse/compare/v0.16.2...v0.16.3) (2026-11-25)
 
 
