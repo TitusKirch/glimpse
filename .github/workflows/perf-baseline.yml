@@ -118,8 +118,8 @@ jobs:
       # `ci.yml`'s matrix leg.
       #
       # `createUpdaterArtifacts: false` — `tauri.conf.json` turns them on, and
-      # producing them needs `TAURI_SIGNING_PRIVATE_KEY`, which lives in
-      # Bitwarden and is fetched only by the release chains. Without it
+      # producing them needs `TAURI_SIGNING_PRIVATE_KEY`, which only
+      # the release chains can read, from the `signing` environment. Without it
       # `tauri build` writes every installer and THEN exits 1 on the signing
       # step, which would fail this job after doing all the work. The updater
       # artifacts are a separate `.nsis.zip` + `.sig`; the `-setup.exe` this job

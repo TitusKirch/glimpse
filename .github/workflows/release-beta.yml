@@ -8,10 +8,10 @@
 #     updater endpoint (`releases/download/beta/latest.json`).
 # latest.json's URLs point at the versioned prerelease's assets — direct tag
 # download URLs work for prereleases, unlike the `releases/latest` alias which
-# skips them. Stable releases stay on release-please.
+# skips them. Stable releases are cut by bumpthis.
 #
-# Version = <next stable>-beta.<n>: the base is release-please's `release-as`
-# (or the latest stable tag bumped by conventional commits), and <n> is one past
+# Version = <next stable>-beta.<n>: the base is the latest stable tag
+# bumped by conventional commits, and <n> is one past
 # the highest existing beta for that base (and never below the live manifest).
 #
 # Phases:
@@ -66,36 +66,25 @@ jobs:
           };
           // Base = next stable version. Anchor on the latest STABLE GitHub release
           // (the "Latest" badge) rather than branch files, so a dev branch whose
-          // manifest / release-as lag behind main can't pin beta to a shipped version.
+          // version files lag behind main can't pin beta to a shipped version.
           const repo = process.env.GITHUB_REPOSITORY;
           let last = sh(`gh api repos/${repo}/releases/latest --jq .tag_name`).replace(/^v/, '');
           if (!/^\d+\.\d+\.\d+$/.test(last)) last = '0.0.0';
-          const cfg = JSON.parse(fs.readFileSync('release-please-config.json', 'utf8'));
-          const pkg = (cfg.packages && cfg.packages['.']) || {};
-          // Bump from conventional commits since that stable tag, the release-please way
-          // (honouring bump-minor-pre-major / bump-patch-for-minor-pre-major).
+          // Bump from conventional commits since that stable tag, the way bumpthis does it.
           const range = sh(`git tag --list "v${last}"`) ? `v${last}..HEAD` : 'HEAD';
           const log = sh(`git log ${range} --format=%s%n%b`);
           const [maj, min, pat] = last.split('.').map(Number);
           const breaking = /(^|\n)\w+(\(.+?\))?!:|BREAKING CHANGE/.test(log);
           const feat = /(^|\n)feat(\(.+?\))?:/.test(log);
-          // release-please treats top-level config keys as defaults inherited by
-          // every package, and this repo declares the pre-major flags there rather
-          // than inside packages["."]. Reading only the package block therefore
-          // sees a flag that IS set as unset - and with bump-minor-pre-major
-          // ignored, the first breaking commit on a 0.x line bumps to 1.0.0
-          // instead of the next minor. Fall back the way release-please does.
-          const opt = (k) => (pkg[k] !== undefined ? pkg[k] : cfg[k]);
-          const preMajor = maj === 0 && opt('bump-minor-pre-major');
-          const patchForMinor = opt('bump-patch-for-minor-pre-major');
+          // bumpthis.toml says how a 0.x version moves. Both keys are top-level lines.
+          const cfg = fs.readFileSync('bumpthis.toml', 'utf8');
+          const on = (key) => new RegExp(`^${key} = true$`, 'm').test(cfg);
+          const preMajor = maj === 0 && on('breaking-as-minor-before-one');
+          const patchForMinor = on('feature-as-patch-before-one');
           let base;
           if (breaking) base = preMajor ? `${maj}.${min + 1}.0` : `${maj + 1}.0.0`;
           else if (feat) base = preMajor && patchForMinor ? `${maj}.${min}.${pat + 1}` : `${maj}.${min + 1}.0`;
           else base = `${maj}.${min}.${pat + 1}`;
-          // An explicit release-as pin still wins, but only when it targets something
-          // newer than the latest stable — a leftover pin equal to a shipped version is ignored.
-          const releaseAs = opt('release-as');
-          if (releaseAs && cmp(releaseAs, last) > 0) base = releaseAs;
           const esc = base.replace(/\./g, '\\.');
           const re = new RegExp(`^${esc}-beta\\.(\\d+)$`);
           const tagNs = sh('git tag --list "v*-beta.*"').split('\n').filter(Boolean)
@@ -151,8 +140,16 @@ jobs:
       release-id: ${{ needs.prepare.outputs.release-id }}
       job-name: Beta build
       matrix-label: os
+    # All from the `signing` environment, in which the build job runs. GitHub hands a
+    # called workflow an environment secret only if the caller names it.
     secrets:
-      BWS_ACCESS_TOKEN: ${{ secrets.BWS_ACCESS_TOKEN }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      AZURE_ARTIFACT_SIGNING_ENDPOINT: ${{ secrets.AZURE_ARTIFACT_SIGNING_ENDPOINT }}
+      AZURE_ARTIFACT_SIGNING_ACCOUNT: ${{ secrets.AZURE_ARTIFACT_SIGNING_ACCOUNT }}
 
   finalize:
     name: Publish updater manifest
