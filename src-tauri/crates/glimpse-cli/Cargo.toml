@@ -4,7 +4,7 @@
 # at all — a CI runner, an SSH session, a WSL distro.
 [package]
 name = "glimpse-cli"
-# Literal, and bumped in lockstep by release-please — see the note in the
+# Literal, and bumped in lockstep by bumpthis — see the note in the
 # workspace root's Cargo.toml for why it is not inherited.
 version = "0.16.3"
 description = "glimpse's headless command line: the git engine, driven from a terminal or a script."

@@ -255,7 +255,7 @@ describe('build-wsl-payload', () => {
   it('stamps the shipped version into every glimpse-cli the chain builds', () => {
     // `glimpse --version` reads `GLIMPSE_VERSION` at compile time and falls
     // back to the crate's own version. A beta is built from `dev`, whose crate
-    // versions lag behind release-please's bumps on `main`, so without the
+    // versions lag behind bumpthis's bumps on `main`, so without the
     // stamp `v0.16.3-beta.1` shipped a command line reporting `0.15.1`. Both
     // places that compile the binary — the sidecar inside the tauri-action
     // step and the musl payload — have to be handed the version.
