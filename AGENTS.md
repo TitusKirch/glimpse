@@ -79,7 +79,7 @@ Inside a distro the installed `glimpse` is this script, so it decides what reach
 | `pnpm cli:wsl-payload`       | Cross-build the static musl `glimpse-cli` for WSL distros                                     |
 | `pnpm perf:baseline`         | Re-measure the README's performance baseline (prerequisites in the script header)             |
 
-The agent gate is `pnpm check && pnpm test && pnpm build` (`verify` in `.tituskirch-skills.json`). CI additionally runs `cargo clippy -D warnings`, `cargo test` and `pnpm tauri build` on the three-OS matrix.
+The full local check is `pnpm check && pnpm test && pnpm build`. CI additionally runs `cargo clippy -D warnings`, `cargo test` and `pnpm tauri build` on the three-OS matrix.
 
 ## Conventions
 
